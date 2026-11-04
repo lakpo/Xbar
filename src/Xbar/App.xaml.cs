@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Windows;
 using System.Windows.Threading;
+using Microsoft.Win32;
 using Xbar.Core;
 using Xbar.ExplorerIntegration;
 using Xbar.Localization;
@@ -22,6 +23,7 @@ public partial class App : Application
     private TrayIcon? _tray;
     private EmptyAreaDoubleClick? _doubleClick;
     private DispatcherTimer? _updateTimer;
+    private DispatcherTimer? _markerTimer;
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -47,6 +49,10 @@ public partial class App : Application
 
         Log.Initialize();
         DispatcherUnhandledException += OnUnhandledException;
+        AppDomain.CurrentDomain.UnhandledException += OnBackgroundException;
+        TaskScheduler.UnobservedTaskException += OnUnobservedTaskException;
+        SystemEvents.PowerModeChanged += OnPowerModeChanged;
+        StartRunMarker();
 
         SettingsStore.Load();
         // La langue doit etre fixee avant toute construction de fenetre : le XAML resout ses
@@ -207,12 +213,54 @@ public partial class App : Application
         e.Handled = true;
     }
 
+    private static void OnBackgroundException(object sender, UnhandledExceptionEventArgs e)
+    {
+        var fatal = e.IsTerminating ? " (fatale)" : "";
+        if (e.ExceptionObject is Exception ex) Log.Error($"Exception en arriere-plan{fatal}", ex);
+        else Log.Error($"Exception en arriere-plan{fatal} : {e.ExceptionObject}");
+    }
+
+    private static void OnUnobservedTaskException(object? sender, UnobservedTaskExceptionEventArgs e) =>
+        Log.Error("Exception non observee d'une tache", e.Exception);
+
+    private static void OnPowerModeChanged(object sender, PowerModeChangedEventArgs e)
+    {
+        if (e.Mode != PowerModes.StatusChange) Log.Info($"Alimentation : {e.Mode}");
+    }
+
+    private void StartRunMarker()
+    {
+        if (RunMarker.FindUncleanExit() is { } lastSeen)
+            Log.Warn($"L'instance precedente ne s'est pas fermee normalement (derniere activite : {lastSeen:yyyy-MM-dd HH:mm:ss})");
+
+        RunMarker.Refresh();
+        _markerTimer = new DispatcherTimer { Interval = RunMarker.RefreshInterval };
+        _markerTimer.Tick += (_, _) => RunMarker.Refresh();
+        _markerTimer.Start();
+    }
+
+    protected override void OnSessionEnding(SessionEndingCancelEventArgs e)
+    {
+        Log.Info($"Fin de la session Windows : {e.ReasonSessionEnding}");
+        base.OnSessionEnding(e);
+    }
+
     protected override void OnExit(ExitEventArgs e)
     {
         _updateTimer?.Stop();
         _doubleClick?.Dispose();
         _overlays?.Dispose();
         _tray?.Dispose();
+        // _markerTimer n'existe que dans l'instance principale : une seconde instance qui se
+        // ferme aussitot ne doit pas effacer le temoin de la premiere. On efface avant de rendre
+        // le verrou d'instance, que la relance apres mise a jour attend.
+        if (_markerTimer is not null)
+        {
+            _markerTimer.Stop();
+            SystemEvents.PowerModeChanged -= OnPowerModeChanged;
+            RunMarker.Clear();
+            Log.Info($"Xbar arrete (code {e.ApplicationExitCode})");
+        }
         _instance?.Dispose();
         base.OnExit(e);
     }
