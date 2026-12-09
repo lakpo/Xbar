@@ -466,7 +466,7 @@ public static class ExplorerNavigator
     /// <summary>Adresse Shell de Ce PC, resolue par SHParseDisplayName.</summary>
     private const string ThisPcAddress = "shell:MyComputerFolder";
 
-    /// <summary>Vrai pour une racine de lecteur du type "C:\\" (et non un partage UNC).</summary>
+    /// <summary>Vrai pour une racine de lecteur du type "C:\" (et non un partage UNC).</summary>
     private static bool IsDriveLetterRoot(string root) =>
         root.Length >= 2 && char.IsAsciiLetter(root[0]) && root[1] == ':';
 
