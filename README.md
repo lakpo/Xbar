@@ -63,8 +63,8 @@ there (copied across drives; Ctrl forces a copy, Shift a move). The target icon 
 label spells out what will happen before you let go.
 
 **Double-click empty space** in the file list to go up to the parent folder. Clicking a file, a
-folder, the navigation pane or the address bar is left alone, and nothing happens at the root of
-a drive.
+folder, the navigation pane or the address bar is left alone. At the root of a
+drive, double-clicking empty space once more opens This PC.
 
 **Rearrange** by dragging buttons within the bar. Right-click any button to rename it, change its
 icon, add separators, or remove it.

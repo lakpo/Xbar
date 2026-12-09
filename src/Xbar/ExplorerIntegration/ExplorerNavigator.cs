@@ -424,7 +424,7 @@ public static class ExplorerNavigator
 
     /// <summary>
     /// Remonte au dossier parent dans l'onglet actif.
-    /// Ne fait rien a la racine d'un disque, conformement au comportement attendu.
+    /// A la racine d'un disque (C:\), ouvre Ce PC ; a la racine d'un partage reseau, ne fait rien.
     /// </summary>
     public static bool GoUp(IntPtr hwnd)
     {
@@ -440,7 +440,15 @@ public static class ExplorerNavigator
             if (string.IsNullOrEmpty(root)) return false;
             if (string.Equals(trimmed, root.TrimEnd(Path.DirectorySeparatorChar),
                     StringComparison.OrdinalIgnoreCase))
-                return false; // deja a la racine du disque
+            {
+                // Racine d'un partage reseau (\\serveur\partage) : rien au-dessus d'utile.
+                if (!IsDriveLetterRoot(root)) return false;
+
+                // Racine d'un disque : le niveau au-dessus, pour l'utilisateur, c'est Ce PC.
+                if (!Browse(browser, ThisPcAddress)) return false;
+                Log.Debug($"Double-clic dans le vide : {current} -> Ce PC");
+                return true;
+            }
 
             var hr = browser.BrowseObject(IntPtr.Zero, SBSP.SBSP_PARENT | SBSP.SBSP_SAMEBROWSER);
             if (hr != 0)
@@ -454,6 +462,13 @@ public static class ExplorerNavigator
         }
         finally { Release(browser); }
     }
+
+    /// <summary>Adresse Shell de Ce PC, resolue par SHParseDisplayName.</summary>
+    private const string ThisPcAddress = "shell:MyComputerFolder";
+
+    /// <summary>Vrai pour une racine de lecteur du type "C:\\" (et non un partage UNC).</summary>
+    private static bool IsDriveLetterRoot(string root) =>
+        root.Length >= 2 && char.IsAsciiLetter(root[0]) && root[1] == ':';
 
     private static void Release(object? comObject)
     {

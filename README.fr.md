@@ -63,8 +63,8 @@ déplacés (copiés d'un disque à l'autre ; Ctrl force la copie, Maj le déplac
 grandit et une étiquette annonce ce qui va se passer avant que vous relâchiez.
 
 **Double-cliquez dans le vide** de la liste de fichiers pour remonter au dossier parent. Cliquer
-sur un fichier, un dossier, le panneau de navigation ou la barre d'adresse ne déclenche rien, et
-il ne se passe rien à la racine d'un disque.
+sur un fichier, un dossier, le panneau de navigation ou la barre d'adresse ne déclenche rien. À la
+racine d'un disque, un nouveau double-clic dans le vide ouvre « Ce PC ».
 
 **Réorganisez** en glissant les boutons dans la barre. Le clic droit sur un bouton permet de le
 renommer, changer son icône, ajouter des séparateurs ou le supprimer.
