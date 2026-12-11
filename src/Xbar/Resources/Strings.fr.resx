@@ -79,7 +79,7 @@ Ouvrir avec l'application associée</value>
   </data>
   <data name="Bar_FolderTooltip" xml:space="preserve">
     <value>{0}
-Clic : ouvrir ici  ·  Molette : nouvel onglet  ·  Ctrl+clic : nouvelle fenêtre</value>
+Clic : ouvrir ici  ·  Molette ou Maj+clic : nouvel onglet  ·  Ctrl+clic : nouvelle fenêtre</value>
   </data>
   <data name="Bar_GripTooltip" xml:space="preserve">
     <value>Glisser pour déplacer la barre</value>
@@ -481,7 +481,7 @@ Clic : ouvrir ici  ·  Molette : nouvel onglet  ·  Ctrl+clic : nouvelle fenêtr
     <value>Onglet dupliqué</value>
   </data>
   <data name="Msg_DuplicateTabNoFolder" xml:space="preserve">
-    <value>Cet onglet n'affiche aucun dossier à dupliquer</value>
+    <value>Cet onglet n'affiche aucun emplacement à dupliquer</value>
   </data>
   <data name="Msg_DuplicateTabFailed" xml:space="preserve">
     <value>Impossible de dupliquer cet onglet</value>

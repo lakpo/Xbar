@@ -13,7 +13,7 @@ public enum ActivationMode
 {
     /// <summary>Clic gauche.</summary>
     Default,
-    /// <summary>Clic molette.</summary>
+    /// <summary>Clic molette ou Maj + clic.</summary>
     NewTab,
     /// <summary>Ctrl + clic.</summary>
     NewWindow

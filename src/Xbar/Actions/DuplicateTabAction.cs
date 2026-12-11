@@ -4,11 +4,11 @@ using Xbar.Localization;
 namespace Xbar.Actions;
 
 /// <summary>
-/// Ouvre le dossier affiche dans un nouvel onglet de la meme fenetre.
+/// Ouvre l'emplacement affiche dans un nouvel onglet de la meme fenetre.
 ///
-/// Windows n'expose pas de duplication d'onglet : on reutilise la creation d'onglet de
-/// ExplorerNavigator, puis on y navigue vers le dossier courant. Un onglet pose sur un dossier
-/// virtuel (Accueil, Ce PC, Reseau) n'a pas de chemin exploitable et n'est donc pas duplicable.
+/// La commande "Dupliquer l'onglet" du menu contextuel des onglets de Windows 11 n'est exposee
+/// ni par API ni par raccourci : ExplorerNavigator.DuplicateActiveTabAsync en reproduit l'effet,
+/// y compris pour les dossiers virtuels (Accueil, Ce PC, Galerie, Reseau...).
 /// </summary>
 public sealed class DuplicateTabAction : XbarAction
 {
@@ -16,20 +16,21 @@ public sealed class DuplicateTabAction : XbarAction
 
     public override string Id => ActionId;
     public override string Title => Strings.Get("Action_DuplicateTab");
-    public override string Glyph => "\uE8C8"; // Segoe Fluent Icons : Copy
+    public override string Glyph => ""; // Segoe Fluent Icons : Copy
 
     public override async Task ExecuteAsync(ActionContext context)
     {
-        var folder = context.CurrentFolder;
-        if (string.IsNullOrWhiteSpace(folder))
+        switch (await ExplorerNavigator.DuplicateActiveTabAsync(context.ExplorerWindow))
         {
-            context.Report(Strings.Get("Msg_DuplicateTabNoFolder"), false);
-            return;
+            case null:
+                context.Report(Strings.Get("Msg_DuplicateTabNoFolder"), false);
+                break;
+            case true:
+                context.Report(Strings.Get("Msg_DuplicateTabDone"));
+                break;
+            case false:
+                context.Report(Strings.Get("Msg_DuplicateTabFailed"), false);
+                break;
         }
-
-        if (await ExplorerNavigator.OpenInNewTabAsync(context.ExplorerWindow, folder))
-            context.Report(Strings.Get("Msg_DuplicateTabDone"));
-        else
-            context.Report(Strings.Get("Msg_DuplicateTabFailed"), false);
     }
 }

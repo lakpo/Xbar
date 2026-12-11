@@ -192,25 +192,41 @@ public static class ExplorerNavigator
     /// <summary>Applique une lecture au PIDL du dossier affiche par l'onglet actif.</summary>
     private static string? WithCurrentPidl(IShellBrowser browser, Func<IntPtr, string?> read)
     {
+        var pidl = GetCurrentPidl(browser);
+        if (pidl == IntPtr.Zero) return null;
+        try { return read(pidl); }
+        catch (Exception ex)
+        {
+            Log.Warn($"Lecture du dossier de l'onglet actif : {ex.Message}");
+            return null;
+        }
+        finally { ShellNative.ILFree(pidl); }
+    }
+
+    /// <summary>
+    /// PIDL absolu de l'emplacement affiche par l'onglet actif, a liberer par l'appelant avec
+    /// ILFree. Contrairement au chemin, il existe aussi pour les dossiers virtuels (Accueil,
+    /// Ce PC, Galerie, Corbeille, Reseau...). IntPtr.Zero si la vue ne l'expose pas.
+    /// </summary>
+    private static IntPtr GetCurrentPidl(IShellBrowser browser)
+    {
         object? viewObj = null;
         object? folderObj = null;
         try
         {
             if (browser.QueryActiveShellView(out viewObj) != 0 || viewObj is not IFolderView view)
-                return null;
+                return IntPtr.Zero;
 
             var iid = typeof(IPersistFolder2).GUID;
             if (view.GetFolder(ref iid, out folderObj) != 0 || folderObj is not IPersistFolder2 persist)
-                return null;
+                return IntPtr.Zero;
 
-            if (persist.GetCurFolder(out var pidl) != 0 || pidl == IntPtr.Zero) return null;
-            try { return read(pidl); }
-            finally { ShellNative.ILFree(pidl); }
+            return persist.GetCurFolder(out var pidl) == 0 ? pidl : IntPtr.Zero;
         }
         catch (Exception ex)
         {
             Log.Warn($"Lecture du dossier de l'onglet actif : {ex.Message}");
-            return null;
+            return IntPtr.Zero;
         }
         finally
         {
@@ -255,13 +271,24 @@ public static class ExplorerNavigator
             Log.Warn($"Chemin non reconnu par le Shell : {path}");
             return false;
         }
-        try
-        {
-            hr = browser.BrowseObject(pidl, SBSP.SBSP_SAMEBROWSER | SBSP.SBSP_ABSOLUTE);
-            if (hr != 0) Log.Warn($"BrowseObject a echoue pour {path} (hr=0x{hr:X8})");
-            return hr == 0;
-        }
+        try { return BrowsePidl(browser, pidl, path); }
         finally { ShellNative.ILFree(pidl); }
+    }
+
+    private static bool BrowsePidl(IShellBrowser browser, IntPtr pidl, string description)
+    {
+        var hr = browser.BrowseObject(pidl, SBSP.SBSP_SAMEBROWSER | SBSP.SBSP_ABSOLUTE);
+        if (hr != 0) Log.Warn($"BrowseObject a echoue pour {description} (hr=0x{hr:X8})");
+        return hr == 0;
+    }
+
+    /// <summary>Navigation de l'onglet ACTIF vers un emplacement donne par son PIDL absolu.</summary>
+    private static bool NavigateSameTab(IntPtr hwnd, IntPtr pidl, string description)
+    {
+        var browser = GetActiveBrowser(hwnd);
+        if (browser is null) return false;
+        try { return BrowsePidl(browser, pidl, description); }
+        finally { Release(browser); }
     }
 
     /// <summary>
@@ -339,6 +366,52 @@ public static class ExplorerNavigator
 
     /// <summary>
     /// Ouvre le dossier dans un nouvel onglet de la fenetre indiquee.
+    /// Repli sur une nouvelle fenetre uniquement si aucun onglet n'a ete cree.
+    /// </summary>
+    public static Task<bool> OpenInNewTabAsync(IntPtr hwnd, string path) =>
+        OpenNewTabThenAsync(hwnd,
+            navigate: () => NavigateSameTab(hwnd, path),
+            fallback: () => OpenInNewWindow(path));
+
+    /// <summary>
+    /// Duplique l'onglet actif : un nouvel onglet s'ouvre sur le meme emplacement.
+    ///
+    /// Le menu contextuel des onglets de Windows 11 propose bien "Dupliquer l'onglet", mais
+    /// Windows ne l'expose ni par API, ni par raccourci clavier, ni par commande WM_COMMAND
+    /// connue : l'atteindre demanderait de piloter ce menu XAML a la souris. On reproduit donc
+    /// son effet. L'emplacement est repris par son PIDL et non par son chemin, si bien que les
+    /// dossiers virtuels (Accueil, Ce PC, Galerie, Corbeille, Reseau...) se dupliquent aussi.
+    ///
+    /// Renvoie null quand l'onglet n'affiche rien de reprenable (resultats de recherche...).
+    /// </summary>
+    public static async Task<bool?> DuplicateActiveTabAsync(IntPtr hwnd)
+    {
+        var browser = GetActiveBrowser(hwnd);
+        if (browser is null) return null;
+
+        IntPtr pidl;
+        string? parsingName;
+        try
+        {
+            pidl = GetCurrentPidl(browser);
+            parsingName = GetActiveParsingName(browser);
+        }
+        finally { Release(browser); }
+
+        if (pidl == IntPtr.Zero) return null;
+        var description = parsingName ?? "l'emplacement de l'onglet actif";
+
+        try
+        {
+            return await OpenNewTabThenAsync(hwnd,
+                navigate: () => NavigateSameTab(hwnd, pidl, description),
+                fallback: () => parsingName is not null && OpenInNewWindow(parsingName));
+        }
+        finally { ShellNative.ILFree(pidl); }
+    }
+
+    /// <summary>
+    /// Cree un onglet dans la fenetre indiquee, puis y applique <paramref name="navigate"/>.
     /// Windows n'expose aucune API publique pour les onglets de l'Explorateur : l'onglet est
     /// cree avec Ctrl+T (seul mecanisme disponible), puis la navigation se fait par BrowseObject,
     /// qui s'applique a l'onglet nouvellement actif.
@@ -348,9 +421,9 @@ public static class ExplorerNavigator
     /// Ce PC) dont le chemin vaut null, indiscernable d'un depart lui aussi virtuel -- la barre
     /// ouvrait alors une fenetre EN PLUS de l'onglet deja cree.
     ///
-    /// Repli sur une nouvelle fenetre uniquement si aucun onglet n'a ete cree.
+    /// <paramref name="fallback"/> (nouvelle fenetre) n'est appele que si aucun onglet n'a ete cree.
     /// </summary>
-    public static async Task<bool> OpenInNewTabAsync(IntPtr hwnd, string path)
+    private static async Task<bool> OpenNewTabThenAsync(IntPtr hwnd, Func<bool> navigate, Func<bool> fallback)
     {
         var before = GetTabWindows(hwnd);
         var tabCreated = false;
@@ -362,7 +435,7 @@ public static class ExplorerNavigator
             if (NativeMethods.GetForegroundWindow() != hwnd)
             {
                 Log.Debug("Nouvel onglet : la fenetre Explorer n'a pas pu passer au premier plan");
-                return OpenInNewWindow(path);
+                return fallback();
             }
 
             NativeMethods.SendCtrlKey(NativeMethods.VK_T);
@@ -379,7 +452,7 @@ public static class ExplorerNavigator
                 // Z) : naviguer trop tot enverrait l'ancien onglet sur le dossier demande.
                 if (before.Contains(now[0])) continue;
 
-                return NavigateSameTab(hwnd, path);
+                return navigate();
             }
         }
         catch (Exception ex)
@@ -394,11 +467,11 @@ public static class ExplorerNavigator
         if (tabCreated || GetTabWindows(hwnd).Count > before.Count)
         {
             Log.Warn("Nouvel onglet non confirme par l'ordre Z : navigation tentee malgre tout");
-            return NavigateSameTab(hwnd, path);
+            return navigate();
         }
 
         Log.Debug("Nouvel onglet non detecte, ouverture d'une nouvelle fenetre");
-        return OpenInNewWindow(path);
+        return fallback();
     }
 
     /// <summary>

@@ -880,14 +880,18 @@ public partial class OverlayWindow : Window
         }
     }
 
-    /// <summary>Clic gauche (Ctrl+clic = nouvelle fenetre pour un dossier).</summary>
+    /// <summary>
+    /// Clic gauche. Ctrl+clic = nouvelle fenetre, Maj+clic = nouvel onglet (comme la molette,
+    /// pour qui n'a pas de molette ou prefere le clavier).
+    /// </summary>
     private async void OnItemClick(object sender, RoutedEventArgs e)
     {
         if (sender is not Button { Tag: ShortcutItem item }) return;
         if (_isDragging) { _isDragging = false; return; }
 
-        var mode = Keyboard.Modifiers.HasFlag(ModifierKeys.Control)
-            ? ActivationMode.NewWindow
+        var modifiers = Keyboard.Modifiers;
+        var mode = modifiers.HasFlag(ModifierKeys.Control) ? ActivationMode.NewWindow
+            : modifiers.HasFlag(ModifierKeys.Shift) ? ActivationMode.NewTab
             : ActivationMode.Default;
 
         await ActivateAsync(item, mode, null);
