@@ -481,7 +481,7 @@ Click: open here  ·  Middle-click: new tab  ·  Ctrl+click: new window</value>
     <value>Tab duplicated</value>
   </data>
   <data name="Msg_DuplicateTabNoFolder" xml:space="preserve">
-    <value>This tab shows no folder to duplicate</value>
+    <value>This tab shows no location to duplicate</value>
   </data>
   <data name="Msg_DuplicateTabFailed" xml:space="preserve">
     <value>Could not duplicate this tab</value>
