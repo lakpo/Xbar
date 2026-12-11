@@ -9,7 +9,7 @@ namespace Xbar.Actions;
 /// <summary>
 /// Ouvre un menu listant les derniers dossiers parcourus, du plus recent au plus ancien.
 ///
-/// Clic : navigue dans l'onglet courant. Molette : nouvel onglet. Ctrl+clic : nouvelle fenetre.
+/// Clic : navigue dans l'onglet courant. Maj+clic : nouvel onglet. Ctrl+clic : nouvelle fenetre.
 /// L'historique est alimente par FolderHistory, a partir des changements de titre des fenetres
 /// de l'Explorateur.
 /// </summary>
@@ -91,6 +91,12 @@ public sealed class RecentFoldersAction : XbarAction
         if (Keyboard.Modifiers.HasFlag(ModifierKeys.Control))
         {
             ExplorerNavigator.OpenInNewWindow(path);
+            return;
+        }
+
+        if (Keyboard.Modifiers.HasFlag(ModifierKeys.Shift))
+        {
+            _ = ExplorerNavigator.OpenInNewTabAsync(explorerWindow, path);
             return;
         }
 

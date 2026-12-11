@@ -54,7 +54,7 @@ barre. Ou clic droit sur la barre → *Ajouter*, ou depuis la fenêtre Paramètr
 | Geste | Résultat |
 |---|---|
 | Clic gauche | Naviguer vers ce dossier dans l'onglet courant |
-| Clic molette | L'ouvrir dans un nouvel onglet |
+| Clic molette ou Maj + clic | L'ouvrir dans un nouvel onglet |
 | Ctrl + clic | L'ouvrir dans une nouvelle fenêtre |
 
 **Déposer des fichiers sur un bouton.** Sur une *application*, ils lui sont passés en arguments —

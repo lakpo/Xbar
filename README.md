@@ -54,7 +54,7 @@ right-click the bar → *Add*, or use the Settings window.
 | Gesture | Result |
 |---|---|
 | Left click | Go to that folder in the current tab |
-| Middle click | Open it in a new tab |
+| Middle click or Shift + click | Open it in a new tab |
 | Ctrl + click | Open it in a new window |
 
 **Drop files onto a button.** Dropped on an *application*, they are passed to it as arguments —

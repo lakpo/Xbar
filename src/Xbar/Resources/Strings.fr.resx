@@ -79,7 +79,7 @@ Ouvrir avec l'application associée</value>
   </data>
   <data name="Bar_FolderTooltip" xml:space="preserve">
     <value>{0}
-Clic : ouvrir ici  ·  Molette : nouvel onglet  ·  Ctrl+clic : nouvelle fenêtre</value>
+Clic : ouvrir ici  ·  Molette ou Maj+clic : nouvel onglet  ·  Ctrl+clic : nouvelle fenêtre</value>
   </data>
   <data name="Bar_GripTooltip" xml:space="preserve">
     <value>Glisser pour déplacer la barre</value>
